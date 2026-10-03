@@ -18,13 +18,11 @@ vim.opt.shiftwidth = 2     -- Indent width
 vim.opt.softtabstop = 2    -- Soft tab stop
 vim.opt.expandtab = true   -- Use spaces instead of tabs
 vim.opt.smartindent = true -- Smart auto-indenting
-vim.opt.autoindent = true  -- Copy indent from current line
 
 -- Search settings
 vim.opt.ignorecase = true -- Case insensitive search
 vim.opt.smartcase = true  -- Case sensitive if uppercase in search
 vim.opt.hlsearch = false  -- Don"t highlight search results
-vim.opt.incsearch = true  -- Show matches as you type
 
 -- Visual settings
 vim.opt.termguicolors = true                      -- Enable 24-bit colors
@@ -32,19 +30,16 @@ vim.opt.signcolumn = "yes"                        -- Always show sign column
 vim.opt.colorcolumn = "100"                       -- Show column at 100 characters
 vim.opt.showmatch = true                          -- Highlight matching brackets
 vim.opt.matchtime = 2                             -- How long to show matching bracket
-vim.opt.cmdheight = 1                             -- Command line height
 vim.opt.completeopt = "menuone,noinsert,noselect" -- Completion options
 vim.opt.showmode = false                          -- Don"t show mode in command line
 vim.opt.pumheight = 10                            -- Popup menu height
 vim.opt.pumblend = 10                             -- Popup menu transparency
-vim.opt.winblend = 0                              -- Floating window transparency
 vim.opt.conceallevel = 0                          -- Don"t hide markup
 vim.opt.concealcursor = ""                        -- Don"t hide cursor line markup
 vim.opt.guifont = "SpaceMono Nerd Font Mono:h16"  -- the font used in graphical neovim applications
 vim.g.have_nerd_font = true
 
 -- File handling
-vim.opt.backup = false                            -- Don"t create backup files
 vim.opt.writebackup = false                       -- Don"t create backup before writing
 vim.opt.swapfile = false                          -- Don"t create swap files
 vim.opt.undofile = true                           -- Persistent undo
@@ -52,33 +47,23 @@ vim.opt.undodir = vim.fn.expand("~/.vim/undodir") -- Undo directory
 local undodir = vim.fn.expand("~/.vim/undodir")
 if vim.fn.isdirectory(undodir) == 0 then
   vim.fn.mkdir(undodir, "p")
-end                       -- Create undo directory if it doesn"t exist
-vim.opt.updatetime = 100  -- Faster completion
+end -- Create undo directory if it does not exist
 vim.opt.timeoutlen = 300  -- Key timeout duration
 vim.opt.ttimeoutlen = 0   -- Key code timeout
-vim.opt.autoread = true   -- Auto reload files changed outside vim
-vim.opt.autowrite = false -- Don"t auto save
 
 -- Tree
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 
 -- Behavior settings
-vim.opt.hidden = true                  -- Allow hidden buffers
-vim.opt.errorbells = false             -- No error bells
-vim.opt.backspace = "indent,eol,start" -- Better backspace behavior
-vim.opt.autochdir = false              -- Don"t auto change directory
 vim.opt.iskeyword:append("-")          -- Treat dash as part of word
 vim.opt.path:append("**")              -- include subdirectories in search
 vim.opt.selection = "exclusive"        -- Selection behavior
 vim.opt.mouse = "a"                    -- Enable mouse support
 vim.o.clipboard = "unnamedplus"        -- Use system clipboard
-vim.opt.modifiable = true              -- Allow buffer modifications
-vim.opt.encoding = "UTF-8"             -- Set encoding
 
 -- Folding settings
-vim.opt.foldmethod = "expr" -- Use expression for folding
--- vim.wo.vim.foldexpr = "v:lua.vim.treesitter.foldexpr()" -- Use treesitter for folding
+-- Tree-sitter folding is enabled for buffers with an available parser below.
 vim.opt.foldlevel = 99      -- Start with all folds open
 
 -- Split behavior
@@ -125,7 +110,7 @@ vim.keymap.set("n", "<S-q>", ":b# | bd #<CR>", { desc = "Close current buffer", 
 
 --    See `:help lazy.nvim.txt` or https://github.com/folke/lazy.nvim for more info
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not (vim.uv or vim.loop).fs_stat(lazypath) then
+if not vim.uv.fs_stat(lazypath) then
   local lazyrepo = "https://github.com/folke/lazy.nvim.git"
   local out = vim.fn.system({ "git", "clone", "--filter=blob:none", "--branch=stable", lazyrepo, lazypath })
   if vim.v.shell_error ~= 0 then
@@ -390,6 +375,7 @@ require("lazy").setup({
     priority = 1000,
     lazy = false,
     keys = {
+      { "<leader>lg", function() Snacks.lazygit() end, desc = "LazyGit" },
       {
         "<leader>bz",
         function()
@@ -933,55 +919,7 @@ require("lazy").setup({
           --  the definition of its *type*, not where it was *defined*.
           map("gt", require("telescope.builtin").lsp_type_definitions, "[G]oto [T]ype Definition")
 
-          -- This function resolves a difference between neovim nightly (version 0.11) and stable (version 0.10)
-          ---@param client vim.lsp.Client
-          ---@param method vim.lsp.protocol.Method
-          ---@param bufnr? integer some lsp support methods only in specific files
-          ---@return boolean
-          local function client_supports_method(client, method, bufnr)
-            if vim.fn.has("nvim-0.11") == 1 then
-              return client:supports_method(method, bufnr)
-            else
-              return client.supports_method(method, { bufnr = bufnr })
-            end
-          end
-
-          -- The following two autocommands are used to highlight references of the
-          -- word under your cursor when your cursor rests there for a little while.
-          --    See `:help CursorHold` for information about when this is executed
-          --
-          -- When you move your cursor, the highlights will be cleared (the second autocommand).
           local client = vim.lsp.get_client_by_id(event.data.client_id)
-          if
-              client
-              and client_supports_method(
-                client,
-                vim.lsp.protocol.Methods.textDocument_documentHighlight,
-                event.buf
-              )
-          then
-            local highlight_augroup =
-                vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
-            vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
-              buffer = event.buf,
-              group = highlight_augroup,
-              callback = vim.lsp.buf.document_highlight,
-            })
-
-            vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
-              buffer = event.buf,
-              group = highlight_augroup,
-              callback = vim.lsp.buf.clear_references,
-            })
-
-            vim.api.nvim_create_autocmd("LspDetach", {
-              group = vim.api.nvim_create_augroup("kickstart-lsp-detach", { clear = true }),
-              callback = function(event2)
-                vim.lsp.buf.clear_references()
-                vim.api.nvim_clear_autocmds({ group = "kickstart-lsp-highlight", buffer = event2.buf })
-              end,
-            })
-          end
 
           -- The following code creates a keymap to toggle inlay hints in your
           -- code, if the language server you are using supports them
@@ -989,10 +927,10 @@ require("lazy").setup({
           -- This may be unwanted, since they displace some of your code
           if
               client
-              and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_inlayHint, event.buf)
+              and client:supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint, event.buf)
           then
             map("<leader>th", function()
-              vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }))
+              vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }), { bufnr = event.buf })
             end, "[T]oggle Inlay [H]ints")
           end
         end,
@@ -1029,7 +967,7 @@ require("lazy").setup({
 
       -- LSP servers and clients are able to communicate to each other what features they support.
       --  By default, Neovim doesn't support everything that is in the LSP specification.
-      --  When you add blink.cmp, luasnip, etc. Neovim now has *more* capabilities.
+      --  Blink advertises the completion capabilities it supports.
       --  So, we create new capabilities with blink.cmp, and then broadcast that to the servers.
       local capabilities = require("blink.cmp").get_lsp_capabilities()
 
@@ -1062,31 +1000,22 @@ require("lazy").setup({
         },
       }
 
+      if is_nixos then
+        servers.nil_ls = {}
+      end
+      for server, opts in pairs(servers) do
+        opts.capabilities = vim.tbl_deep_extend("force", {}, capabilities, opts.capabilities or {})
+        vim.lsp.config(server, opts)
+      end
+
       if is_nixos == nil then
-        -- Ensure the servers and tools above are installed
-        local ensure_installed = vim.tbl_keys(servers or {})
-        require("mason-tool-installer").setup({ ensure_installed = ensure_installed })
+        require("mason-tool-installer").setup({ ensure_installed = vim.tbl_keys(servers) })
         require("mason-lspconfig").setup({
-          ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
-          automatic_installation = false,
-          automatic_enable = true,
-          handlers = {
-            function(server)
-              local opts = servers[server] or {}
-              opts.capabilities = vim.tbl_deep_extend("force", {}, capabilities, opts.capabilities or {})
-              vim.lsp.config(server, opts)
-              vim.lsp.enable({ server })
-            end,
-          },
+          ensure_installed = {}, -- mason-tool-installer handles installation
+          automatic_enable = vim.tbl_keys(servers),
         })
       else
-        servers.nil_ls = {}
-        for server, opts in pairs(servers) do
-          local opts = servers[server] or {}
-          opts.capabilities = vim.tbl_deep_extend("force", {}, capabilities, opts.capabilities or {})
-          vim.lsp.config(server, opts)
-          vim.lsp.enable({ server })
-        end
+        vim.lsp.enable(vim.tbl_keys(servers))
       end
     end,
   },
@@ -1331,7 +1260,8 @@ require("lazy").setup({
 
   {
     "akinsho/flutter-tools.nvim",
-    lazy = false,
+    ft = "dart",
+    event = { "BufReadPre pubspec.yaml", "BufNewFile pubspec.yaml" },
     dependencies = {
       "nvim-lua/plenary.nvim",
       -- "stevearc/dressing.nvim", -- optional for vim.ui.select
@@ -1344,6 +1274,9 @@ require("lazy").setup({
 
   {
     "kndndrj/nvim-dbee",
+    keys = {
+      { "<leader>D", function() require("dbee").toggle() end, desc = "Toggle Database Explorer" },
+    },
     dependencies = {
       "MunifTanjim/nui.nvim",
     },
@@ -1366,7 +1299,6 @@ require("lazy").setup({
       local conf = require("conform")
 
       conf.setup({
-        log_level = vim.log.levels.DEBUG,
         formatters_by_ft = {
           javascript = { "prettier" },
           typescript = { "prettier" },
@@ -1381,9 +1313,8 @@ require("lazy").setup({
       })
 
       vim.keymap.set({ "n", "v" }, "<leader>lf", function()
-        vim.lsp.buf.format() -- Always run LSP formatters/linters first
         conf.format({
-          lsp_fallback = false,
+          lsp_format = "first",
           async = false,
           timeout_ms = 500,
         })
@@ -1396,32 +1327,6 @@ require("lazy").setup({
     event = "VimEnter",
     version = "1.*",
     dependencies = {
-      -- Snippet Engine
-      {
-        "L3MON4D3/LuaSnip",
-        version = "2.*",
-        build = (function()
-          -- Build Step is needed for regex support in snippets.
-          -- This step is not supported in many windows environments.
-          -- Remove the below condition to re-enable on windows.
-          if vim.fn.has("win32") == 1 or vim.fn.executable("make") == 0 then
-            return
-          end
-          return "make install_jsregexp"
-        end)(),
-        dependencies = {
-          -- `friendly-snippets` contains a variety of premade snippets.
-          --    See the README about individual language/framework/plugin snippets:
-          --    https://github.com/rafamadriz/friendly-snippets
-          -- {
-          --   'rafamadriz/friendly-snippets',
-          --   config = function()
-          --     require('luasnip.loaders.from_vscode').lazy_load()
-          --   end,
-          -- },
-        },
-        opts = {},
-      },
       "folke/lazydev.nvim",
     },
     --- @module 'blink.cmp'
@@ -1472,9 +1377,6 @@ require("lazy").setup({
         -- Add Ctrl Vkeys for up/down
         ["<C-k>"] = { "select_prev", "fallback" },
         ["<C-j>"] = { "select_next", "fallback" },
-
-        -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
-        --    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
       },
 
       appearance = {
@@ -1495,8 +1397,6 @@ require("lazy").setup({
           lazydev = { module = "lazydev.integrations.blink", score_offset = 100 },
         },
       },
-
-      snippets = { preset = "luasnip" },
 
       -- Blink.cmp includes an optional, recommended rust fuzzy matcher,
       -- which automatically downloads a prebuilt binary when enabled.
@@ -1547,47 +1447,58 @@ require("lazy").setup({
     opts = { signs = false },
   },
 
-  { -- Highlight, edit, and navigate code
+  { -- Parsers and queries for Neovim's native Tree-sitter features
     "nvim-treesitter/nvim-treesitter",
-    -- event = "VeryLazy",
+    lazy = false,
+    branch = "main",
+    build = ":TSUpdate",
     dependencies = {
       { "folke/ts-comments.nvim", opts = {} },
     },
+    config = function()
+      local treesitter = require("nvim-treesitter")
+      treesitter.setup({})
 
-    branch = "main",
-    build = function()
-      -- update parsers, if TSUpdate exists
-      if vim.fn.exists(":TSUpdate") == 2 then
-        vim.cmd("TSUpdate")
+      local function enable_treesitter(buf)
+        if not vim.api.nvim_buf_is_loaded(buf) or vim.bo[buf].buftype ~= "" or vim.bo[buf].filetype == "bigfile" then
+          return
+        end
+        if not vim.treesitter.get_parser(buf) then
+          return
+        end
+        vim.treesitter.start(buf)
+        if vim.bo[buf].filetype == "ruby" then
+          vim.bo[buf].syntax = "ruby" -- Ruby indentation still needs regex syntax.
+        else
+          vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
+        vim.api.nvim_buf_call(buf, function()
+          vim.wo.foldmethod = "expr"
+          vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+        end)
       end
+
+      vim.api.nvim_create_autocmd({ "FileType", "BufWinEnter" }, {
+        group = vim.api.nvim_create_augroup("user-treesitter", { clear = true }),
+        callback = function(event) enable_treesitter(event.buf) end,
+      })
+
+      -- Install these languages explicitly; main no longer has auto_install.
+      treesitter.install({
+        "bash", "diff", "html", "css", "lua", "luadoc", "markdown", "markdown_inline",
+        "query", "vim", "vimdoc", "scala", "dart", "rust", "nix", "javascript",
+        "typescript", "tsx", "json", "yaml", "java", "ruby",
+      }):await(vim.schedule_wrap(function(err)
+        if err then
+          vim.notify("Tree-sitter installation failed: " .. tostring(err), vim.log.levels.ERROR)
+          return
+        end
+        -- Activate parsers installed while a buffer was already open.
+        for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+          enable_treesitter(buf)
+        end
+      end))
     end,
-    opts = {
-      ensure_installed = {
-        "bash",
-        "diff",
-        "html",
-        "css",
-        "lua",
-        "luadoc",
-        "markdown",
-        "markdown_inline",
-        "query",
-        "vim",
-        "vimdoc",
-        "scala",
-        "dart",
-      },
-      -- Autoinstall languages that are not installed
-      auto_install = true,
-      highlight = {
-        enable = true,
-        -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-        --  If you are experiencing weird indenting issues, add the language to
-        --  the list of additional_vim_regex_highlighting and disabled languages for indent.
-        additional_vim_regex_highlighting = { "ruby" },
-      },
-      indent = { enable = true, disable = { "ruby" } },
-    },
   },
 
   {
@@ -1720,26 +1631,6 @@ require("lazy").setup({
     },
   },
 
-  {
-    "kdheepak/lazygit.nvim",
-    lazy = true,
-    cmd = {
-      "LazyGit",
-      "LazyGitConfig",
-      "LazyGitCurrentFile",
-      "LazyGitFilter",
-      "LazyGitFilterCurrentFile",
-    },
-    -- optional for floating window border decoration
-    dependencies = {
-      "nvim-lua/plenary.nvim",
-    },
-    -- setting the keybinding for LazyGit with 'keys' is recommended in
-    -- order to load the plugin when the command is run for the first time
-    keys = {
-      { "<leader>lg", "<cmd>LazyGit<cr>", desc = "LazyGit" },
-    },
-  },
 }, {
   ui = {
     -- If you are using a Nerd Font: set icons to an empty table which will use the
