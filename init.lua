@@ -984,6 +984,13 @@ require("lazy").setup({
         ts_ls = {},
         cssls = {},
         eslint = {},
+        -- Postgres LSP; DB connection is pushed from nvim-dbee (lua/dbee_lsp.lua)
+        postgres_lsp = {
+          root_dir = function(bufnr, on_dir)
+            require("dbee_lsp").root_dir(bufnr, on_dir)
+          end,
+          workspace_required = false,
+        },
         lua_ls = {
           -- cmd = { ... },
           -- filetypes = { ... },
@@ -1275,8 +1282,9 @@ require("lazy").setup({
   {
     "kndndrj/nvim-dbee",
     keys = {
-      { "<leader>D", function() require("dbee").toggle() end, desc = "Toggle Database Explorer" },
+      { "<leader>D", function() require("dbee_iam").toggle() end, desc = "Toggle Database Explorer" },
     },
+    cmd = { "DbeeIamRefresh" },
     dependencies = {
       "MunifTanjim/nui.nvim",
     },
@@ -1287,7 +1295,7 @@ require("lazy").setup({
       require("dbee").install()
     end,
     config = function()
-      require("dbee").setup( --[[optional config]])
+      require("dbee_iam").setup()
     end,
   },
 
