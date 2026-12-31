@@ -1,6 +1,7 @@
 local platform = require("config.platform")
 
 return {
+  { "smjonas/inc-rename.nvim", event = "LspAttach", cmd = "IncRename", opts = {} },
   {
     "neovim/nvim-lspconfig",
     dependencies = {
@@ -19,7 +20,9 @@ return {
             vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = "LSP: " .. desc })
           end
 
-          map("<leader>lr", vim.lsp.buf.rename, "[L]anguage [R]ename")
+          vim.keymap.set("n", "<leader>lr", function()
+            return ":IncRename " .. vim.fn.expand("<cword>")
+          end, { expr = true, buffer = event.buf, desc = "LSP: Rename with preview" })
           map("gl", vim.diagnostic.open_float, "[G]oto Diagnostics [L]ist")
           map("gra", vim.lsp.buf.code_action, "[G]oto Code [A]ction", { "n", "x" })
           map("grr", require("telescope.builtin").lsp_references, "[G]oto [R]eferences")
@@ -58,11 +61,23 @@ return {
             [vim.diagnostic.severity.HINT] = "󰌶 ",
           },
         } or {},
-        virtual_text = {
-          source = "if_many",
-          spacing = 2,
-        },
       })
+
+      local function expanded_diagnostics(enabled)
+        local text = { source = "if_many", spacing = 2 }
+        local lines = { current_line = true, source = "if_many" }
+        if enabled then
+          text.current_line = false
+          if vim.fn.has("nvim-0.13") == 1 then
+            lines.overflow = "wrap"
+          end
+        end
+        vim.diagnostic.config({ virtual_text = text, virtual_lines = enabled and lines })
+      end
+      expanded_diagnostics(true)
+      vim.keymap.set("n", "<leader>td", function()
+        expanded_diagnostics(not vim.diagnostic.config().virtual_lines)
+      end, { desc = "Toggle expanded diagnostics" })
 
       local capabilities = require("blink.cmp").get_lsp_capabilities()
 

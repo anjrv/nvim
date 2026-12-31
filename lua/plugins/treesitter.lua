@@ -1,5 +1,16 @@
 return {
   {
+    "nvim-treesitter/nvim-treesitter-context",
+    event = { "BufReadPost", "BufNewFile" },
+    opts = {
+      max_lines = 3,
+      min_window_height = 16,
+      on_attach = function(buf)
+        return vim.bo[buf].buftype == "" and vim.bo[buf].filetype ~= "bigfile"
+      end,
+    },
+  },
+  {
     "nvim-treesitter/nvim-treesitter",
     lazy = false,
     branch = "main",

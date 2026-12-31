@@ -12,4 +12,5 @@ end
 
 vim.opt.rtp:prepend(lazypath)
 require("lazy").setup({ { import = "plugins" } })
+require("config.interactions")
 require("statusline")

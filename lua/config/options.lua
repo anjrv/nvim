@@ -4,6 +4,9 @@ vim.opt.relativenumber = true -- Relative line numbers
 vim.opt.cursorline = true -- Highlight current line
 vim.opt.wrap = false -- Don't wrap lines
 vim.opt.scrolloff = 8 -- Keep 8 lines above/below cursor
+if vim.fn.exists("+scrolloffpad") == 1 then
+  vim.opt.scrolloffpad = 1
+end
 vim.opt.sidescrolloff = 8 -- Keep 8 columns left/right of cursor
 vim.opt.inccommand = "split"
 vim.opt.confirm = true
@@ -36,6 +39,8 @@ vim.opt.guifont = "SpaceMono Nerd Font Mono:h16" -- the font used in graphical n
 vim.g.have_nerd_font = true
 
 -- File handling
+vim.opt.updatetime = 300 -- CursorHold delay for current-line diagnostics
+vim.opt.sessionoptions = { "buffers", "curdir", "folds", "help", "tabpages", "winsize" }
 vim.opt.undofile = true -- Persistent undo
 vim.opt.timeoutlen = 300 -- Key timeout duration
 vim.opt.ttimeoutlen = 0 -- Key code timeout
@@ -53,9 +58,11 @@ vim.o.clipboard = "unnamedplus" -- Use system clipboard
 
 -- Folding settings
 -- Tree-sitter folding is enabled for buffers with an available parser in plugins/treesitter.lua.
+vim.opt.foldtext = ""
 vim.opt.foldlevel = 99 -- Start with all folds open
 
 -- Split behavior
+vim.opt.splitkeep = "screen"
 vim.opt.splitbelow = true -- Horizontal splits go below
 vim.opt.splitright = true -- Vertical splits go right
 

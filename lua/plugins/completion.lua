@@ -28,17 +28,19 @@ return {
       },
 
       completion = {
-        documentation = { auto_show = false },
+        documentation = { auto_show = true, auto_show_delay_ms = 300, window = { border = "rounded" } },
+        menu = { border = "rounded" },
+        list = { selection = { preselect = true, auto_insert = false } },
       },
 
       sources = {
-        default = { "lsp", "path", "snippets", "lazydev" },
+        default = { "lsp", "path", "snippets", "buffer", "lazydev" },
         providers = {
           lazydev = { module = "lazydev.integrations.blink", score_offset = 100 },
         },
       },
 
-      fuzzy = { implementation = "lua" },
+      fuzzy = { implementation = require("config.platform").is_nixos and "lua" or "prefer_rust" },
 
       signature = { enabled = true },
     },

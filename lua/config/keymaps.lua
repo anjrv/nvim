@@ -24,5 +24,12 @@ vim.keymap.set("v", ">", ">gv", { desc = "Indent right and reselect" })
 -- Buffers
 vim.keymap.set("n", "<S-l>", ":bnext<CR>", { desc = "Swap to next buffer", silent = true })
 vim.keymap.set("n", "<S-h>", ":bprevious<CR>", { desc = "Swap to previous buffer", silent = true })
--- Hack to silently swap to an alternative buffer and then close the previous one so it doesn't resize all over the place
-vim.keymap.set("n", "<S-q>", ":b# | bd #<CR>", { desc = "Close current buffer", silent = true })
+local function close_buffer()
+  Snacks.bufdelete()
+end
+vim.keymap.set("n", "<S-q>", close_buffer, { desc = "Close buffer" })
+vim.keymap.set("n", "<leader>bd", close_buffer, { desc = "Close buffer" })
+vim.keymap.set("n", "<leader>bo", function()
+  Snacks.bufdelete.other()
+end, { desc = "Close other buffers" })
+vim.keymap.set("n", "<leader>bp", "<cmd>BufferLineTogglePin<cr>", { desc = "Toggle buffer pin" })

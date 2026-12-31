@@ -1,6 +1,41 @@
 return {
   { "NMAC427/guess-indent.nvim", opts = {} },
-  "lewis6991/gitsigns.nvim",
+  {
+    "nvim-mini/mini.surround",
+    main = "mini.surround",
+    opts = {
+      -- Keep s available for substitute and DiffBandit's stage action.
+      mappings = {
+        add = "gsa",
+        delete = "gsd",
+        replace = "gsr",
+        find = "gsf",
+        find_left = "gsF",
+        highlight = "gsh",
+      },
+    },
+  },
+  {
+    "folke/persistence.nvim",
+    event = { "BufReadPre", "BufNewFile" },
+    opts = {},
+    keys = {
+      {
+        "<leader>ss",
+        function()
+          require("persistence").load()
+        end,
+        desc = "Restore project session",
+      },
+      {
+        "<leader>sS",
+        function()
+          require("persistence").select()
+        end,
+        desc = "Select session",
+      },
+    },
+  },
   {
     "CoreyKaylor/diffbandit.nvim",
     cmd = { "DiffBandit", "DiffBanditLaunch" },
@@ -25,9 +60,12 @@ return {
       delay = 500,
       icons = { mappings = vim.g.have_nerd_font },
       spec = {
+        { "<leader>b", group = "Buffers" },
+        { "<leader>h", group = "Git hunks", mode = { "n", "x" } },
+        { "gs", group = "Surround", mode = { "n", "x" } },
         { "<leader>f", group = "Find" },
         { "<leader>g", group = "Git" },
-        { "<leader>s", group = "Search" },
+        { "<leader>s", group = "Search and sessions" },
         { "<leader>t", group = "Toggle" },
         { "<leader>l", group = "Language" },
         { "<leader>d", group = "Debug" },
