@@ -30,13 +30,6 @@ return {
         desc = "Toggle floating terminal",
       },
       {
-        "<leader>lg",
-        function()
-          Snacks.lazygit()
-        end,
-        desc = "LazyGit",
-      },
-      {
         "<leader>bz",
         function()
           Snacks.zen()

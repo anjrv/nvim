@@ -2,6 +2,23 @@ return {
   { "NMAC427/guess-indent.nvim", opts = {} },
   "lewis6991/gitsigns.nvim",
   {
+    "CoreyKaylor/diffbandit.nvim",
+    cmd = { "DiffBandit", "DiffBanditLaunch" },
+    -- Keep Space available as the leader in the file list and commit editor.
+    opts = {
+      git = { panel = { keys = { toggle_stage = "s", toggle_amend = "A" } } },
+    },
+    keys = {
+      { "<leader>lg", "<cmd>DiffBandit commit<cr>", desc = "Git staging and commit" },
+      { "<leader>gg", "<cmd>DiffBandit commit<cr>", desc = "Staging and commit" },
+      { "<leader>gd", "<cmd>DiffBandit git<cr>", desc = "Diff all changes" },
+      { "<leader>gf", "<cmd>DiffBandit current<cr>", desc = "Diff current file" },
+      { "<leader>gl", "<cmd>DiffBandit log<cr>", desc = "Commit history" },
+      { "<leader>gb", "<cmd>DiffBandit branches<cr>", desc = "Branches" },
+      { "<leader>gs", "<cmd>DiffBandit stashes<cr>", desc = "Stashes" },
+    },
+  },
+  {
     "folke/which-key.nvim",
     event = "VimEnter",
     opts = {
@@ -9,6 +26,7 @@ return {
       icons = { mappings = vim.g.have_nerd_font },
       spec = {
         { "<leader>f", group = "Find" },
+        { "<leader>g", group = "Git" },
         { "<leader>s", group = "Search" },
         { "<leader>t", group = "Toggle" },
         { "<leader>l", group = "Language" },
