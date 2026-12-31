@@ -11,7 +11,9 @@ M.client_name = "postgres_lsp"
 
 local POSTGRES_TYPES = { postgres = true, postgresql = true, pg = true }
 
--- last overrides pushed, so newly attached clients get the same state
+-- Database selections belong to a connection and survive IAM URL refreshes.
+local selected_databases = {}
+
 ---@type table|nil
 local current = nil
 
@@ -33,7 +35,7 @@ local function with_database(url, db)
     return url
   end
   local query = rest:match("(%?.*)$") or ""
-  return pre .. "/" .. db .. query
+  return pre .. "/" .. vim.uri_encode(db, "rfc2396") .. query
 end
 
 ---@param conn ConnectionParams|nil
@@ -75,13 +77,12 @@ local function push(client)
 end
 
 --- Re-read dbee's current connection and push it to every pgls client.
----@param database string|nil explicitly selected database (from dbee event)
-function M.sync(database)
+function M.sync()
   if not dbee_ready() then
     return
   end
   local conn = require("dbee").api.core.get_current_connection()
-  current = overrides_for(conn, database)
+  current = overrides_for(conn, conn and selected_databases[conn.id])
   for _, client in ipairs(clients()) do
     push(client)
   end
@@ -94,7 +95,10 @@ function M.setup()
     M.sync()
   end)
   core.register_event_listener("database_selected", function(data)
-    M.sync(data and data.database_name)
+    if data and data.conn_id then
+      selected_databases[data.conn_id] = data.database_name
+      M.sync()
+    end
   end)
 
   -- dbee may have been loaded after pgls already attached to a buffer
